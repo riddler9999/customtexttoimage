@@ -99,9 +99,14 @@ async function handleGenerate(request, env) {
 
 		// result is a ReadableStream of the raw PNG bytes
 		const arrayBuffer = await new Response(result).arrayBuffer();
-		const base64 = btoa(
-			String.fromCharCode(...new Uint8Array(arrayBuffer))
-		);
+		const bytes = new Uint8Array(arrayBuffer);
+		// Encode in chunks to avoid blowing the call stack on large images
+		let binary = "";
+		const CHUNK = 8192;
+		for (let i = 0; i < bytes.length; i += CHUNK) {
+			binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+		}
+		const base64 = btoa(binary);
 
 		return jsonResponse({
 			success: true,
